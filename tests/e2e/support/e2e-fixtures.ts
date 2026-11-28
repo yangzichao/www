@@ -23,3 +23,5 @@ export const SEEDED_PENDING_COMMENT = {
   body: 'Seeded anonymous comment awaiting review.',
   authorName: 'E2E Reader',
 };
+
+export const E2E_POSTS_AGENT_TOKEN = 'e2e-posts-agent-token-not-real';

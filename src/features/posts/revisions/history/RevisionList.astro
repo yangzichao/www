@@ -1,0 +1,31 @@
+---
+import { formatSiteTimestamp } from '../../../dates/site-timestamp-format';
+import type { PostRevisionSummary } from '../post-revision-types';
+import { revisionSourceLabel } from '../revision-source-label';
+
+interface Props {
+  revisions: PostRevisionSummary[];
+  selectedRevisionId: number | null;
+}
+
+const { revisions, selectedRevisionId } = Astro.props;
+---
+
+<nav class="revision-list" aria-label="Revisions">
+  <ol>
+    {revisions.map((revision) => (
+      <li>
+        <a
+          href={`?revision=${revision.id}`}
+          aria-current={revision.id === selectedRevisionId ? 'true' : undefined}
+          data-revision-id={revision.id}
+        >
+          <span class="revision-list-time">{formatSiteTimestamp(revision.createdAt)}</span>
+          <span class="revision-source" data-source={revision.source}>
+            {revisionSourceLabel(revision.source)}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>

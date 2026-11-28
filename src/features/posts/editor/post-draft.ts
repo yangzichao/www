@@ -50,7 +50,12 @@ export function toEditablePost(post: Post): EditablePost {
   };
 }
 
-export function draftFromPost(post: EditablePost): PostDraft {
+export type PostContent = Pick<
+  EditablePost,
+  'title' | 'path' | 'description' | 'venue' | 'tags' | 'bodyMarkdown' | 'isPublic'
+>;
+
+export function draftFromPost(post: PostContent): PostDraft {
   return {
     title: post.title,
     path: post.path,

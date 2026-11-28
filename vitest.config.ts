@@ -2,7 +2,11 @@ import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { respondLikeStaticAssets } from './tests/support/published-pages.ts';
-import { ALWAYS_PASSING_TURNSTILE_SECRET, TEST_GITHUB_CLIENT_SECRET } from './tests/support/test-secrets.ts';
+import {
+  ALWAYS_PASSING_TURNSTILE_SECRET,
+  TEST_GITHUB_CLIENT_SECRET,
+  TEST_POSTS_AGENT_TOKEN,
+} from './tests/support/test-secrets.ts';
 
 process.env.TZ = 'UTC';
 
@@ -62,6 +66,7 @@ export default defineConfig({
               bindings: {
                 GITHUB_CLIENT_SECRET: TEST_GITHUB_CLIENT_SECRET,
                 TURNSTILE_SECRET_KEY: ALWAYS_PASSING_TURNSTILE_SECRET,
+                POSTS_AGENT_TOKEN: TEST_POSTS_AGENT_TOKEN,
                 TEST_MIGRATIONS: await readD1Migrations(fromRoot('./migrations')),
               },
             },

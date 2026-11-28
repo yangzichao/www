@@ -36,3 +36,7 @@ export interface PostSubmission {
 export interface PostResponse {
   post: Post;
 }
+
+export interface PostListResponse {
+  posts: PostSummary[];
+}

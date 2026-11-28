@@ -213,6 +213,11 @@
   border-top: 1px solid var(--color-border);
 }
 
+.post-settings-links {
+  display: flex;
+  gap: 1rem;
+}
+
 .post-editor-view-link {
   font-size: 0.85rem;
   color: var(--color-text-main);

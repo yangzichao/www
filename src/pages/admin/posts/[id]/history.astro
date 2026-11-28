@@ -1,0 +1,58 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { checkAdminPageAccess } from '../../../../features/admin/admin-page-guard';
+import { privateNotFoundResponse } from '../../../../features/http/private-page-headers';
+import { editPostUrl } from '../../../../features/posts/post-view';
+import RevisionDetail from '../../../../features/posts/revisions/history/RevisionDetail.astro';
+import RevisionList from '../../../../features/posts/revisions/history/RevisionList.astro';
+import { parseRevisionId } from '../../../../features/posts/revisions/parse-revision-id';
+import {
+  findPostRevision,
+  findRevisionBefore,
+  listPostRevisions,
+} from '../../../../features/posts/revisions/store/post-revision-store';
+import { findPostById } from '../../../../features/posts/store/post-store';
+import '../../../../features/posts/revisions/history/post-history.css';
+
+export const prerender = false;
+
+const access = await checkAdminPageAccess(Astro.cookies, Astro.url.pathname);
+if (access.kind === 'redirect') return Astro.redirect(access.location);
+const post = Astro.params.id ? await findPostById(env.DB, Astro.params.id) : null;
+if (!post) return privateNotFoundResponse();
+const revisions = await listPostRevisions(env.DB, post.id);
+const latestRevisionId = revisions[0]?.id ?? null;
+const selectedRevisionId = parseRevisionId(Astro.url.searchParams.get('revision')) ?? latestRevisionId;
+const selectedRevision = selectedRevisionId ? await findPostRevision(env.DB, post.id, selectedRevisionId) : null;
+const previousRevision = selectedRevision ? await findRevisionBefore(env.DB, selectedRevision) : null;
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<AdminLayout title={`History · ${post.title}`} activeSection="posts" signedInAs={access.user.githubLogin}>
+  <div class="post-history">
+    <header class="post-history-head">
+      <a class="post-history-back" href={editPostUrl(post.id)}>
+        ← Back to editor
+      </a>
+      <h1>History</h1>
+      <p class="revision-muted">{post.title}</p>
+    </header>
+    {revisions.length === 0 ? (
+      <p class="revision-muted">No revisions recorded yet.</p>
+    ) : (
+      <div class="post-history-columns">
+        <RevisionList revisions={revisions} selectedRevisionId={selectedRevision?.id ?? null} />
+        {selectedRevision ? (
+          <RevisionDetail
+            revision={selectedRevision}
+            previousRevision={previousRevision}
+            isCurrent={selectedRevision.id === latestRevisionId}
+          />
+        ) : (
+          <p class="revision-muted">That revision does not belong to this post.</p>
+        )}
+      </div>
+    )}
+  </div>
+</AdminLayout>

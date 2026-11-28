@@ -8,11 +8,20 @@ import {
   type PostRow,
   type PostSummaryRow,
 } from './post-row';
+import type { PostEditSource } from '../revisions/post-revision-types';
+import { recordPostRevision } from '../revisions/store/record-post-revision';
 
 export class PostPathTakenError extends Error {
   constructor(path: string) {
     super(`Another post already uses the path ${path}.`);
     this.name = 'PostPathTakenError';
+  }
+}
+
+export class PostVersionConflictError extends Error {
+  constructor() {
+    super('This post changed somewhere else since you opened it. Reload to get the latest version, then save again.');
+    this.name = 'PostVersionConflictError';
   }
 }
 
@@ -47,15 +56,34 @@ function submissionColumns(submission: PostSubmission) {
   ] as const;
 }
 
-export async function insertPost(database: D1Database, submission: PostSubmission): Promise<Post> {
-  const statement = database
+export interface PostEdit {
+  source: PostEditSource;
+  baseVersion: string | null;
+}
+
+async function writeAndReturnFirstRow(database: D1Database, path: string, statements: D1PreparedStatement[]) {
+  const [written] = await rethrowPathConflict(path, () => database.batch<PostRow>(statements));
+  return written?.results[0] ?? null;
+}
+
+export async function insertPost(
+  database: D1Database,
+  submission: PostSubmission,
+  source: PostEditSource,
+): Promise<Post> {
+  const postId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const insert = database
     .prepare(
       `INSERT INTO posts (path, title, description, venue, tags, body_markdown, body_html, headings, is_public, id, created_at, timestamp_precision)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'exact')
        RETURNING ${POST_COLUMNS}`,
     )
-    .bind(...submissionColumns(submission), crypto.randomUUID(), new Date().toISOString());
-  const row = await rethrowPathConflict(submission.path, () => statement.first<PostRow>());
+    .bind(...submissionColumns(submission), postId, now);
+  const row = await writeAndReturnFirstRow(database, submission.path, [
+    insert,
+    recordPostRevision(database, postId, source, now),
+  ]);
   if (!row) throw new Error('Inserting the post returned no row.');
   return toPost(row);
 }
@@ -64,8 +92,10 @@ export async function updatePost(
   database: D1Database,
   postId: string,
   submission: PostSubmission,
+  edit: PostEdit,
 ): Promise<Post | null> {
-  const statement = database
+  const now = new Date().toISOString();
+  const update = database
     .prepare(
       `UPDATE posts
        SET updated_at = CASE
@@ -75,12 +105,17 @@ export async function updatePost(
            END,
            path = ?1, title = ?2, description = ?3, venue = ?4, tags = ?5,
            body_markdown = ?6, body_html = ?7, headings = ?8, is_public = ?9
-       WHERE id = ?10
+       WHERE id = ?10 AND (?12 IS NULL OR COALESCE(updated_at, created_at) = ?12)
        RETURNING ${POST_COLUMNS}`,
     )
-    .bind(...submissionColumns(submission), postId, new Date().toISOString());
-  const row = await rethrowPathConflict(submission.path, () => statement.first<PostRow>());
-  return row ? toPost(row) : null;
+    .bind(...submissionColumns(submission), postId, now, edit.baseVersion);
+  const row = await writeAndReturnFirstRow(database, submission.path, [
+    update,
+    recordPostRevision(database, postId, edit.source, now),
+  ]);
+  if (row) return toPost(row);
+  if (edit.baseVersion !== null && (await findPostById(database, postId))) throw new PostVersionConflictError();
+  return null;
 }
 
 export async function deletePost(database: D1Database, postId: string): Promise<boolean> {

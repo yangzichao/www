@@ -21,7 +21,7 @@
     { "pattern": "www.zichaoyang.com", "custom_domain": true },
   ],
   "secrets": {
-    "required": ["GITHUB_CLIENT_SECRET", "TURNSTILE_SECRET_KEY"],
+    "required": ["GITHUB_CLIENT_SECRET", "TURNSTILE_SECRET_KEY", "POSTS_AGENT_TOKEN"],
   },
   "observability": {
     "enabled": true,

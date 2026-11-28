@@ -5,6 +5,7 @@ import AdminPostTable from '../../features/posts/admin/AdminPostTable.astro';
 import { checkAdminPageAccess } from '../../features/admin/admin-page-guard';
 import { DEFAULT_CONTENT_VIEW_QUERY } from '../../features/content-view/content-view-query';
 import { selectContentForView } from '../../features/content-view/content-view-selection';
+import { listLatestRevisionSources } from '../../features/posts/revisions/store/post-revision-store';
 import { listPostSummaries } from '../../features/posts/store/post-store';
 
 export const prerender = false;
@@ -12,10 +13,13 @@ export const prerender = false;
 const access = await checkAdminPageAccess(Astro.cookies, '/admin/');
 if (access.kind === 'redirect') return Astro.redirect(access.location);
 Astro.response.headers.set('cache-control', 'no-store');
-const allPosts = await listPostSummaries(env.DB, { includePrivate: true });
+const [allPosts, latestEditSources] = await Promise.all([
+  listPostSummaries(env.DB, { includePrivate: true }),
+  listLatestRevisionSources(env.DB),
+]);
 const posts = selectContentForView(allPosts, { ...DEFAULT_CONTENT_VIEW_QUERY, sort: 'recently-edited' }, () => '');
 ---
 
 <AdminLayout title="Posts" activeSection="posts" signedInAs={access.user.githubLogin}>
-  <AdminPostTable posts={posts} />
+  <AdminPostTable posts={posts} latestEditSources={latestEditSources} />
 </AdminLayout>

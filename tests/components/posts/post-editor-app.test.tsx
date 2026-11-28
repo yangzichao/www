@@ -113,6 +113,7 @@ describe('PostEditorApp', () => {
     expect(screen.getByRole('textbox', { name: 'Venue' })).toHaveValue('');
     expect(screen.getByText('Created Nov 22, 2026, 4:30 PM')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View post ↗' })).toHaveAttribute('href', '/blog/physics/first-post/');
+    expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/admin/posts/post%201/history/');
     expect(wasLeavingBlocked()).toBe(false);
 
     const titleInput = screen.getByRole('textbox', { name: 'Title' });
@@ -131,10 +132,60 @@ describe('PostEditorApp', () => {
     expect(observed).toMatchObject([
       {
         method: 'PATCH',
-        body: { title: 'Renamed', path: 'physics/first-post', description: 'About it.', isPublic: false },
+        body: {
+          title: 'Renamed',
+          path: 'physics/first-post',
+          description: 'About it.',
+          isPublic: false,
+          baseVersion: '2026-11-22T21:30:00.000Z',
+        },
       },
     ]);
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('bases the next save on the version the last save returned', async () => {
+    const savedVersions = ['2026-11-23T08:00:00.000Z', '2026-11-23T09:00:00.000Z'];
+    const observed = stubBrowserFetch({
+      'PATCH /api/posts/post%201': () =>
+        Response.json({ post: buildPost({ ...SAVED_POST, updatedAt: savedVersions.shift() ?? null }) }),
+    });
+    const { user } = renderEditor(SAVED_POST);
+    const titleInput = screen.getByRole('textbox', { name: 'Title' });
+
+    await user.type(titleInput, '!');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Edited Nov 23, 2026, 3:00 AM/);
+    await user.type(titleInput, '?');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Edited Nov 23, 2026, 4:00 AM/);
+
+    expect(observed.map((request) => (request.body as { baseVersion: string }).baseVersion)).toStrictEqual([
+      '2026-11-22T21:30:00.000Z',
+      '2026-11-23T08:00:00.000Z',
+    ]);
+  });
+
+  it('opens a restored revision as unsaved changes on top of the saved post', () => {
+    render(
+      <PostEditorApp
+        initialPost={SAVED_POST}
+        restoredDraft={{
+          title: 'Older title',
+          path: 'physics/first-post',
+          description: 'Older description.',
+          venue: '',
+          tagInput: 'physics',
+          bodyMarkdown: 'Older body.',
+          isPublic: false,
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Older title');
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Older description.');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(wasLeavingBlocked()).toBe(true);
   });
 
   it('shows why a save failed and keeps the draft', async () => {

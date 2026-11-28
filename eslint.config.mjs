@@ -14,7 +14,7 @@ import localNoComments from './tooling/lint/no-comments-eslint-plugin.mjs';
 const TYPE_AWARE_FILES = ['**/*.ts', '**/*.tsx', '**/*.mts'];
 const REACT_FILES = ['src/**/*.tsx', 'tests/**/*.tsx'];
 const BROWSER_SCRIPT_FILES = ['src/scripts/**/*.ts', 'src/features/*/components/**/*.{ts,tsx}'];
-const NODE_FILES = ['*.{js,mjs,ts}', 'tooling/**/*.mjs', 'tests/e2e/**/*.ts', 'tests/support/node/**/*.ts'];
+const NODE_FILES = ['*.{js,mjs,ts}', 'tooling/**/*.{mjs,ts}', 'tests/e2e/**/*.ts', 'tests/support/node/**/*.ts'];
 const VITEST_FILES = ['tests/{unit,components,workers}/**/*.{ts,tsx}'];
 
 export default defineConfig(

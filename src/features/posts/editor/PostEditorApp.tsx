@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { describeError } from '../../http/describe-error';
 import type { PostSubmission } from '../post-types';
 import { editPostUrl } from '../post-view';
+import { postVersion } from '../post-version';
 import { renderMarkdownInBrowser } from './load-post-renderer';
 import { describePostPathProblem } from './path/describe-post-path-problem';
 import { pathFollowingTitle, pathWithCategory, pathWithSlug } from './path/post-path-changes';
@@ -29,6 +30,7 @@ const ADMIN_HOME_URL = '/admin/';
 
 interface PostEditorAppProps {
   initialPost: EditablePost | null;
+  restoredDraft?: PostDraft;
 }
 
 type EditorActivity = 'idle' | 'saving' | 'deleting';
@@ -42,10 +44,10 @@ function withoutLineBreaks(text: string): string {
 
 const MARKDOWN_PLACEHOLDER = 'Start writing. Markdown renders as you type: $…$ for math, ```mermaid for diagrams.';
 
-export default function PostEditorApp({ initialPost }: PostEditorAppProps) {
+export default function PostEditorApp({ initialPost, restoredDraft }: PostEditorAppProps) {
   const [savedPost, setSavedPost] = useState(initialPost);
   const [savedDraft, setSavedDraft] = useState(() => (initialPost ? draftFromPost(initialPost) : EMPTY_POST_DRAFT));
-  const [draft, setDraft] = useState(savedDraft);
+  const [draft, setDraft] = useState(restoredDraft ?? savedDraft);
   const [activity, setActivity] = useState<EditorActivity>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [mode, setMode] = useState<EditorMode>('write');
@@ -94,9 +96,9 @@ export default function PostEditorApp({ initialPost }: PostEditorAppProps) {
     navigateAfterRender(editPostUrl(post.id));
   }
 
-  async function updateFromDraft(postId: string, submission: PostSubmission, draftBeingSaved: PostDraft) {
-    const { post } = await savePost(postId, submission);
-    setSavedPost(toEditablePost(post));
+  async function updateFromDraft(post: EditablePost, submission: PostSubmission, draftBeingSaved: PostDraft) {
+    const { post: saved } = await savePost(post.id, submission, postVersion(post));
+    setSavedPost(toEditablePost(saved));
     setSavedDraft(draftBeingSaved);
     setActivity('idle');
   }
@@ -114,7 +116,7 @@ export default function PostEditorApp({ initialPost }: PostEditorAppProps) {
     try {
       const rendered = await renderMarkdownInBrowser(draftBeingSaved.bodyMarkdown);
       const submission = buildPostSubmission(draftBeingSaved, rendered);
-      if (savedPost) await updateFromDraft(savedPost.id, submission, draftBeingSaved);
+      if (savedPost) await updateFromDraft(savedPost, submission, draftBeingSaved);
       else await createFromDraft(submission, draftBeingSaved);
     } catch (error) {
       setErrorMessage(describeError(error, 'Could not save this post.'));

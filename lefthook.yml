@@ -1,6 +1,9 @@
 pre-commit:
   parallel: true
   jobs:
+    - name: staged-leaks
+      run: npx tsx tooling/git-hooks/reject-staged-leaks.ts
+
     - name: prettier
       glob: '*.{js,mjs,ts,tsx,astro,css,json,jsonc,yml,yaml}'
       run: npx prettier --check {staged_files}

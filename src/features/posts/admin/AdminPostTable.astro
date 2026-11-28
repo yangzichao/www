@@ -5,13 +5,16 @@ import { formatPostCreatedDate, formatPostEditedDate } from '../post-date-format
 import { postUrl } from '../post-path';
 import type { PostSummary } from '../post-types';
 import { editPostUrl, NEW_POST_URL } from '../post-view';
+import type { PostRevisionSource } from '../revisions/post-revision-types';
+import { editedBySuffix } from '../revisions/revision-source-label';
 import './admin-post-table.css';
 
 interface Props {
   posts: PostSummary[];
+  latestEditSources: ReadonlyMap<string, PostRevisionSource>;
 }
 
-const { posts } = Astro.props;
+const { posts, latestEditSources } = Astro.props;
 const publicPostCount = posts.filter((post) => post.isPublic).length;
 ---
 
@@ -37,7 +40,8 @@ const publicPostCount = posts.filter((post) => post.isPublic).length;
         <span class="admin-post-path">{post.path}</span>
         <span class="admin-post-dates">
           {formatPostCreatedDate(post, 'short')}
-          {post.updatedAt && ` · Edited ${formatPostEditedDate(post.updatedAt, 'short')}`}
+          {post.updatedAt &&
+            ` · Edited ${formatPostEditedDate(post.updatedAt, 'short')}${editedBySuffix(latestEditSources.get(post.id))}`}
         </span>
         <a class="admin-post-view" href={postUrl(post.path)}>
           View

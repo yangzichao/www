@@ -77,7 +77,7 @@ describe('posts API', () => {
     });
 
     it('reports a taken path as a conflict', async () => {
-      await insertPost(env.DB, buildPostSubmission());
+      await insertPost(env.DB, buildPostSubmission(), 'web');
 
       const { response } = await createAs('the admin', buildPostSubmission());
 
@@ -112,7 +112,7 @@ describe('posts API', () => {
     }
 
     it('saves an edit and stamps the edit time', async () => {
-      const original = await insertPost(env.DB, buildPostSubmission());
+      const original = await insertPost(env.DB, buildPostSubmission(), 'web');
       vi.setSystemTime(new Date(LATER));
 
       const { response } = await patchAs(
@@ -144,7 +144,7 @@ describe('posts API', () => {
     });
 
     it.each(REFUSED_VIEWERS)('refuses $viewer with $expectedStatus', async ({ viewer, expectedStatus }) => {
-      const original = await insertPost(env.DB, buildPostSubmission());
+      const original = await insertPost(env.DB, buildPostSubmission(), 'web');
 
       const { response } = await patchAs(viewer, original.id, buildPostSubmission({ title: 'Hijacked' }));
 
@@ -164,7 +164,7 @@ describe('posts API', () => {
     }
 
     it('deletes a post for the admin', async () => {
-      const post = await insertPost(env.DB, buildPostSubmission());
+      const post = await insertPost(env.DB, buildPostSubmission(), 'web');
 
       const { response } = await deleteAs('the admin', post.id);
 
@@ -180,7 +180,7 @@ describe('posts API', () => {
     });
 
     it.each(REFUSED_VIEWERS)('refuses $viewer with $expectedStatus', async ({ viewer, expectedStatus }) => {
-      const post = await insertPost(env.DB, buildPostSubmission());
+      const post = await insertPost(env.DB, buildPostSubmission(), 'web');
 
       const { response } = await deleteAs(viewer, post.id);
 
@@ -191,7 +191,7 @@ describe('posts API', () => {
 
   describe('GET /api/posts/export', () => {
     it('downloads every post, private ones included, for the admin', async () => {
-      const hidden = await insertPost(env.DB, buildPostSubmission({ isPublic: false }));
+      const hidden = await insertPost(env.DB, buildPostSubmission({ isPublic: false }), 'web');
 
       const { response } = await callRoute(exportRoute, {
         path: '/api/posts/export',

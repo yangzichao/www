@@ -1,0 +1,33 @@
+---
+import type { RevisionBodyDiff } from '../diff/diff-revision-body';
+
+interface Props {
+  diff: RevisionBodyDiff;
+}
+
+const { diff } = Astro.props;
+const LINE_MARKERS = { added: '+', removed: '−', unchanged: ' ' } as const;
+---
+
+<div class="revision-body-diff" aria-label="Body changes">
+  {diff.addedLineCount === 0 && diff.removedLineCount === 0 ? (
+    <p class="revision-muted">The body did not change.</p>
+  ) : (
+    diff.blocks.map((block) =>
+      block.kind === 'skipped' ? (
+        <p class="revision-diff-skipped">{block.lineCount} unchanged lines</p>
+      ) : (
+        <div class="revision-diff-block">
+          {block.lines.map((line) => (
+            <div class="revision-diff-line" data-kind={line.kind}>
+              <span class="revision-diff-marker" aria-hidden="true">
+                {LINE_MARKERS[line.kind]}
+              </span>
+              <span class="revision-diff-text">{line.text}</span>
+            </div>
+          ))}
+        </div>
+      ),
+    )
+  )}
+</div>

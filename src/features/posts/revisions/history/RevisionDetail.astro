@@ -1,0 +1,63 @@
+---
+import { buttonVariants } from '@/components/ui/button';
+import { formatSiteTimestamp } from '../../../dates/site-timestamp-format';
+import { restoreRevisionUrl } from '../../post-view';
+import { describeFieldChanges } from '../diff/describe-field-changes';
+import { diffRevisionBody } from '../diff/diff-revision-body';
+import type { PostRevision } from '../post-revision-types';
+import { revisionSourceLabel } from '../revision-source-label';
+import RevisionBodyDiff from './RevisionBodyDiff.astro';
+
+interface Props {
+  revision: PostRevision;
+  previousRevision: PostRevision | null;
+  isCurrent: boolean;
+}
+
+const { revision, previousRevision, isCurrent } = Astro.props;
+const fieldChanges = previousRevision ? describeFieldChanges(previousRevision, revision) : [];
+const bodyDiff = previousRevision ? diffRevisionBody(previousRevision.bodyMarkdown, revision.bodyMarkdown) : null;
+---
+
+<section class="revision-detail" aria-label="Selected revision">
+  <header class="revision-detail-head">
+    <div>
+      <h2>{formatSiteTimestamp(revision.createdAt)}</h2>
+      <p class="revision-muted">
+        <span class="revision-source" data-source={revision.source}>
+          {revisionSourceLabel(revision.source)}
+        </span>
+        {bodyDiff && ` · +${bodyDiff.addedLineCount} −${bodyDiff.removedLineCount} lines`}
+        {isCurrent && ' · Current version'}
+      </p>
+    </div>
+    {!isCurrent && (
+      <a
+        class={buttonVariants({ variant: 'outline', size: 'sm' })}
+        href={restoreRevisionUrl(revision.postId, revision.id)}
+      >
+        Restore in editor
+      </a>
+    )}
+  </header>
+
+  {previousRevision === null ? (
+    <p class="revision-muted">This is the earliest recorded version, so there is nothing to compare it with.</p>
+  ) : (
+    <>
+      {fieldChanges.length > 0 && (
+        <dl class="revision-field-changes">
+          {fieldChanges.map((change) => (
+            <div>
+              <dt>{change.label}</dt>
+              <dd>
+                <del>{change.before}</del> → <ins>{change.after}</ins>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {bodyDiff && <RevisionBodyDiff diff={bodyDiff} />}
+    </>
+  )}
+</section>

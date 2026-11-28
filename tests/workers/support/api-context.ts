@@ -10,6 +10,7 @@ export interface ApiRequestOptions {
   sameOrigin?: boolean;
   cookies?: Record<string, string>;
   params?: Record<string, string>;
+  headers?: Record<string, string>;
 }
 
 export interface ApiCallResult {
@@ -21,6 +22,7 @@ export interface ApiCallResult {
 function buildRequest(options: ApiRequestOptions, url: URL): Request {
   const headers = new Headers();
   if (options.sameOrigin ?? true) headers.set('origin', TEST_SITE_ORIGIN);
+  for (const [name, value] of Object.entries(options.headers ?? {})) headers.set(name, value);
   const init: RequestInit = { method: options.method ?? 'GET', headers };
   if (options.body !== undefined) {
     init.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
