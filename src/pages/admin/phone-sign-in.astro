@@ -1,0 +1,40 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import QrCode from '../../features/auth/device-sign-in/components/QrCode.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { checkAdminPageAccess } from '../../features/admin/admin-page-guard';
+import { deviceSignInGrantLifetimeMinutes } from '../../features/auth/device-sign-in/device-sign-in-grant-store';
+import { PHONE_HANDOFF_PAGE_PATH } from '../../features/auth/device-sign-in/device-sign-in-urls';
+import { createPhoneHandoffLink } from '../../features/auth/device-sign-in/phone-handoff-link';
+import { toGitHubProfile } from '../../features/auth/session-user';
+import { markAsPrivatePage } from '../../features/http/private-page-headers';
+import '../../features/auth/device-sign-in/components/device-sign-in.css';
+
+export const prerender = false;
+
+const access = await checkAdminPageAccess(Astro.cookies, PHONE_HANDOFF_PAGE_PATH);
+if (access.kind === 'redirect') return Astro.redirect(access.location);
+markAsPrivatePage(Astro.response.headers);
+const handoffLink = await createPhoneHandoffLink(env.DB, {
+  profile: toGitHubProfile(access.user),
+  siteOrigin: Astro.url.origin,
+});
+---
+
+<AdminLayout title="Sign in phone" signedInAs={access.user.githubLogin}>
+  <section class="device-sign-in">
+    <h1>Sign in on your phone</h1>
+    <QrCode text={handoffLink} label="QR code that signs your phone in" />
+    <p>
+      {`Point your phone camera at the code and open the link. It works once and expires in ${deviceSignInGrantLifetimeMinutes()} minutes.`}
+    </p>
+    <a class={buttonVariants({ variant: 'outline' })} href={PHONE_HANDOFF_PAGE_PATH}>
+      New code
+    </a>
+    <details class="device-sign-in-link">
+      <summary>Can't scan? Copy the link</summary>
+      <code data-phone-handoff-link>{handoffLink}</code>
+    </details>
+  </section>
+</AdminLayout>

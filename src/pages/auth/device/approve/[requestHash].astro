@@ -1,0 +1,56 @@
+---
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { checkAdminPageAccess } from '../../../../features/admin/admin-page-guard';
+import { confirmationCodeFor } from '../../../../features/auth/device-sign-in/confirmation-code';
+import { grantDeviceSignIn } from '../../../../features/auth/device-sign-in/device-sign-in-grant-store';
+import { toGitHubProfile } from '../../../../features/auth/session-user';
+import { isTokenHash } from '../../../../features/auth/token-hash';
+import { markAsPrivatePage, privateNotFoundResponse } from '../../../../features/http/private-page-headers';
+import { plainTextResponse } from '../../../../features/http/plain-text-response';
+import { isSameOriginRequest } from '../../../../features/http/same-origin';
+import '../../../../features/auth/device-sign-in/components/device-sign-in.css';
+
+export const prerender = false;
+
+const { requestHash } = Astro.params;
+if (!isTokenHash(requestHash)) return privateNotFoundResponse();
+const access = await checkAdminPageAccess(Astro.cookies, Astro.url.pathname);
+if (access.kind === 'redirect') return Astro.redirect(access.location);
+
+const isApproving = Astro.request.method === 'POST';
+if (isApproving) {
+  if (!isSameOriginRequest(Astro.request, Astro.url)) return plainTextResponse(403, 'Cross-origin request rejected.');
+  await grantDeviceSignIn(env.DB, requestHash, toGitHubProfile(access.user));
+}
+markAsPrivatePage(Astro.response.headers);
+const signedInAs = access.user.githubLogin;
+---
+
+<BaseLayout title="Approve sign-in" description="Approve a sign-in on another device" recordsPageView={false}>
+  <section class="device-sign-in">
+    {isApproving ? (
+      <>
+        <h1>Approved</h1>
+        <p>The other screen signs in as @{signedInAs} within a few seconds. You can close this page.</p>
+      </>
+    ) : (
+      <>
+        <h1>Sign in another device?</h1>
+        <p>
+          It will be signed in as <strong>@{signedInAs}</strong>. Only approve if the screen in front of you shows{' '}
+          <strong class="device-sign-in-code">{confirmationCodeFor(requestHash)}</strong>.
+        </p>
+        <form method="post" class="device-sign-in-actions">
+          <button type="submit" class={buttonVariants({ size: 'lg' })}>
+            Approve
+          </button>
+          <a class={buttonVariants({ variant: 'outline', size: 'lg' })} href="/admin/">
+            Cancel
+          </a>
+        </form>
+      </>
+    )}
+  </section>
+</BaseLayout>

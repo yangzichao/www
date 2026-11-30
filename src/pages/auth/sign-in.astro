@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QrCode from '../../features/auth/device-sign-in/components/QrCode.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { adminGitHubSignInUrl } from '../../features/auth/admin-sign-in-url';
+import { startApprovalRequest } from '../../features/auth/device-sign-in/approval-request-cookie';
+import { deviceApprovalUrl } from '../../features/auth/device-sign-in/device-sign-in-urls';
+import { sanitizeReturnPath } from '../../features/auth/return-path';
+import { markAsPrivatePage } from '../../features/http/private-page-headers';
+import '../../features/auth/device-sign-in/components/device-sign-in.css';
+
+export const prerender = false;
+
+const returnPath = sanitizeReturnPath(Astro.url.searchParams.get('return_to'));
+const approvalRequest = await startApprovalRequest(Astro.cookies, Astro.url.protocol === 'https:');
+markAsPrivatePage(Astro.response.headers);
+---
+
+<BaseLayout title="Sign in" description="Sign in to the site admin" recordsPageView={false}>
+  <section class="device-sign-in">
+    <h1>Sign in</h1>
+    <a class={buttonVariants({ size: 'lg' })} href={adminGitHubSignInUrl(returnPath)}>
+      Continue with GitHub
+    </a>
+    <div class="device-sign-in-approval" data-device-approval data-return-path={returnPath}>
+      <h2>Or scan with your phone</h2>
+      <QrCode
+        text={deviceApprovalUrl(Astro.url.origin, approvalRequest.requestHash)}
+        label="QR code that lets a signed-in phone approve this sign-in"
+      />
+      <p>
+        Scan it with a phone that is already signed in, then approve code{' '}
+        <strong class="device-sign-in-code" data-device-approval-code>
+          {approvalRequest.confirmationCode}
+        </strong>
+        .
+      </p>
+      <p class="device-sign-in-status" data-device-approval-status role="status"></p>
+    </div>
+    <p>Signing in on a phone? On a signed-in computer, click Sign in phone in the admin header and scan that code.</p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { waitForDeviceApproval } from '../../scripts/auth/wait-for-device-approval';
+  waitForDeviceApproval();
+</script>

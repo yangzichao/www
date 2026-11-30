@@ -1,0 +1,12 @@
+---
+import { renderQrCodeSvg } from '../qr-code-svg';
+
+interface Props {
+  text: string;
+  label: string;
+}
+
+const { text, label } = Astro.props;
+---
+
+<div class="qr-code" role="img" aria-label={label} set:html={renderQrCodeSvg(text)} />

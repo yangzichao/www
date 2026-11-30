@@ -1,10 +1,11 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { PHONE_HANDOFF_PAGE_PATH } from '../features/auth/device-sign-in/device-sign-in-urls';
 
 interface Props {
   title: string;
-  activeSection: 'posts' | 'comments';
+  activeSection?: 'posts' | 'comments';
   signedInAs: string;
   showsHeader?: boolean;
 }
@@ -30,6 +31,9 @@ const { title, activeSection, signedInAs, showsHeader = true } = Astro.props;
         </nav>
         <div class="admin-account">
           <span>@{signedInAs}</span>
+          <a href={PHONE_HANDOFF_PAGE_PATH} class={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            Sign in phone
+          </a>
           <button type="button" class={buttonVariants({ variant: 'outline', size: 'sm' })} data-admin-sign-out>
             Sign out
           </button>

@@ -5,11 +5,11 @@ function sessionCookie(token: string) {
   return { cookie: `session=${token}` };
 }
 
-test('the admin editor sends signed-out readers to GitHub sign-in', async ({ request }) => {
+test('the admin editor sends signed-out readers to the sign-in page', async ({ request }) => {
   const response = await request.get('/admin/', { maxRedirects: 0 });
 
   expect(response.status()).toBe(302);
-  expect(response.headers().location).toBe('/auth/github/login?intent=admin&return_to=%2Fadmin%2F');
+  expect(response.headers().location).toBe('/auth/sign-in/?return_to=%2Fadmin%2F');
 });
 
 test('admin sign-in asks GitHub for no extra scopes and sets a state cookie', async ({ request }) => {

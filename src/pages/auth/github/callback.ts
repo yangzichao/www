@@ -3,14 +3,11 @@ import { env } from 'cloudflare:workers';
 import { isAdminGitHubUser } from '../../../features/auth/admin-identity';
 import { exchangeCodeForAccessToken, fetchGitHubProfile } from '../../../features/auth/github-oauth';
 import { takePendingSignIn } from '../../../features/auth/oauth-state-cookie';
-import { writeSessionCookie } from '../../../features/auth/session-cookie';
-import { createSession, deleteExpiredSessions } from '../../../features/auth/session-store';
+import { deleteExpiredSessions } from '../../../features/auth/session-store';
+import { startSignedInSession } from '../../../features/auth/start-signed-in-session';
+import { plainTextResponse } from '../../../features/http/plain-text-response';
 
 export const prerender = false;
-
-function plainTextResponse(status: number, message: string): Response {
-  return new Response(message, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-}
 
 export const GET: APIRoute = async ({ url, cookies, redirect, locals }) => {
   const pending = takePendingSignIn(cookies);
@@ -33,8 +30,7 @@ export const GET: APIRoute = async ({ url, cookies, redirect, locals }) => {
     return plainTextResponse(403, 'Only the site owner can sign in to the admin area.');
   }
 
-  const sessionToken = await createSession(env.DB, profile);
-  writeSessionCookie(cookies, sessionToken, url.protocol === 'https:');
+  await startSignedInSession(cookies, env.DB, { profile, secure: url.protocol === 'https:' });
   locals.cfContext.waitUntil(deleteExpiredSessions(env.DB));
   return redirect(pending.returnPath);
 };

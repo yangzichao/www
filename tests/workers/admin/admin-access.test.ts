@@ -3,7 +3,7 @@ import { checkAdminPageAccess } from '../../../src/features/admin/admin-page-gua
 import { FakeCookieJar } from '../../support/fake-cookies';
 import { resetDatabase, signInAdmin, signInVisitor } from '../support/database';
 
-const SIGN_IN_REDIRECT = { kind: 'redirect', location: '/auth/github/login?intent=admin&return_to=%2Fadmin%2F' };
+const SIGN_IN_REDIRECT = { kind: 'redirect', location: '/auth/sign-in/?return_to=%2Fadmin%2F' };
 
 function cookiesFrom(values: Record<string, string> = {}) {
   return new FakeCookieJar(values).asAstroCookies();

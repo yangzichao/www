@@ -1,0 +1,77 @@
+.device-sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 26rem;
+  margin: 2rem auto;
+  text-align: center;
+}
+
+.device-sign-in h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.device-sign-in h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.device-sign-in p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.qr-code {
+  width: min(15rem, 70vw);
+  line-height: 0;
+}
+
+.qr-code svg {
+  width: 100%;
+  height: auto;
+}
+
+.device-sign-in-approval {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.device-sign-in-approval[data-expired='true'] .qr-code {
+  opacity: 0.2;
+}
+
+.device-sign-in-code {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: var(--color-text-main);
+}
+
+.device-sign-in-status:empty {
+  display: none;
+}
+
+.device-sign-in-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.device-sign-in-link {
+  width: 100%;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.device-sign-in-link code {
+  display: block;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

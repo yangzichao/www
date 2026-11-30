@@ -1,3 +1,5 @@
+import type { GitHubProfile } from './github-oauth';
+
 export interface SessionUser {
   githubUserId: number;
   githubLogin: string;
@@ -14,4 +16,8 @@ export interface PublicViewer {
 export function toPublicViewer(user: SessionUser | null): PublicViewer | null {
   if (!user) return null;
   return { login: user.githubLogin, avatarUrl: user.githubAvatarUrl, isAdmin: user.isAdmin };
+}
+
+export function toGitHubProfile(user: SessionUser): GitHubProfile {
+  return { id: user.githubUserId, login: user.githubLogin, avatarUrl: user.githubAvatarUrl };
 }
